@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">MQTT Client</string>
+    <string name="wifi_signal">WIFI信号: %d</string>
+    <string name="target_mac">MAC: %s</string>
+    <string name="btn_boot">开机</string>
+    <string name="btn_refresh">刷新状态</string>
+    <string name="btn_mac">设置目标MAC地址</string>
+    <string name="btn_ok">确认</string>
+    <string name="btn_cancel">取消</string>
+
+    <string name="dialog_edit_mac_title">设置目标MAC地址</string>
+</resources>
