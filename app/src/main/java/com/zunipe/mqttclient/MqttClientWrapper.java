@@ -12,85 +12,158 @@ import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
 public class MqttClientWrapper {
+
+    public interface ConnectionListener {
+        void onConnected();
+
+        void onConnectionFailed(Throwable error);
+    }
+
+    public interface MessageListener {
+        void onMessage(String topic, String payload);
+    }
+
     public static final String TAG = MqttClientWrapper.class.getSimpleName();
-    private static final String USERNAME = "esp32_wol";
-    private static final String PASSWORD = "qq1742986756";
 
-    private static MqttClientWrapper sInstance = null;
-    private final Mqtt3AsyncClient mClient;
-    private boolean mIsConnected = false;
+    private static MqttClientWrapper sInstance;
 
-    public MqttClientWrapper() {
-        mClient = MqttClient.builder()
+    private final Mqtt3AsyncClient client;
+    private boolean connected;
+    private boolean subscribed;
+    private ConnectionListener connectionListener;
+    private MessageListener messageListener;
+
+    private MqttClientWrapper() {
+        client = MqttClient.builder()
                 .useMqttVersion3()
                 .identifier("android_client_" + System.currentTimeMillis())
-                .serverHost("8.134.118.221")
-                .serverPort(1883)
+                .serverHost(MqttConfig.SERVER_HOST)
+                .serverPort(MqttConfig.SERVER_PORT)
                 .buildAsync();
     }
 
-    public static MqttClientWrapper getInstance() {
+    public static synchronized MqttClientWrapper getInstance() {
         if (sInstance == null) {
             sInstance = new MqttClientWrapper();
         }
         return sInstance;
     }
 
-    public void connect(Consumer<Mqtt3ConnAck> consumer) {
-        if (!mIsConnected) {
-            mClient.connectWith()
-                    .simpleAuth()
-                    .username(USERNAME)
-                    .password(PASSWORD.getBytes(StandardCharsets.UTF_8))
-                    .applySimpleAuth()
-                    .send()
-                    .whenComplete((mqtt3ConnAck, throwable) -> {
-                        if (throwable != null) {
-                            Log.e(TAG, "MQTT 连接失败", throwable);
-                        } else {
-                            Log.d(TAG, "MQTT 连接成功!");
-                            mIsConnected = true;
-                            consumer.accept(mqtt3ConnAck);
-                        }
-                    });
-        }
+    public boolean isConnected() {
+        return connected;
     }
 
-    public void subscribeToTopic(String topic, Consumer<Mqtt3Publish> consumer) {
-        mClient.subscribeWith()
-                .topicFilter(topic)
-                .qos(MqttQos.AT_LEAST_ONCE)
-                .callback(consumer)
+    public void setConnectionListener(ConnectionListener listener) {
+        this.connectionListener = listener;
+    }
+
+    public void setMessageListener(MessageListener listener) {
+        this.messageListener = listener;
+    }
+
+    public void connect() {
+        if (connected) {
+            notifyConnected();
+            return;
+        }
+
+        client.connectWith()
+                .simpleAuth()
+                .username(MqttConfig.USERNAME)
+                .password(MqttConfig.PASSWORD.getBytes(StandardCharsets.UTF_8))
+                .applySimpleAuth()
                 .send()
-                .whenComplete((subAck, throwable) -> {
-                    if (throwable != null) {
-                        Log.e(TAG, "订阅失败:", throwable);
-                    } else {
-                        Log.d(TAG, "订阅成功: " + topic);
+                .whenComplete((Mqtt3ConnAck ack, Throwable error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "MQTT 连接失败", error);
+                        connected = false;
+                        notifyConnectionFailed(error);
+                        return;
+                    }
+
+                    connected = true;
+                    Log.d(TAG, "MQTT 连接成功");
+                    ensureSubscribed();
+                    notifyConnected();
+                });
+    }
+
+    public void disconnect() {
+        subscribed = false;
+        if (!connected) {
+            return;
+        }
+
+        client.disconnect()
+                .whenComplete((unused, error) -> {
+                    connected = false;
+                    if (error != null) {
+                        Log.w(TAG, "MQTT 断开失败", error);
                     }
                 });
     }
 
     public void publishMessage(String topic, String payload) {
-        mClient.publishWith()
+        if (!connected) {
+            Log.w(TAG, "MQTT 未连接，无法发布: " + topic);
+            return;
+        }
+
+        client.publishWith()
                 .topic(topic)
                 .payload(payload.getBytes(StandardCharsets.UTF_8))
-                .qos(com.hivemq.client.mqtt.datatypes.MqttQos.AT_LEAST_ONCE)
+                .qos(MqttQos.AT_LEAST_ONCE)
                 .retain(false)
                 .send()
-                .whenComplete((publish, throwable) -> {
-                    if (throwable != null) {
-                        Log.e(TAG, "消息发布失败", throwable);
+                .whenComplete((publish, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "消息发布失败: " + topic, error);
                     } else {
                         Log.d(TAG, "消息发布成功: " + topic);
                     }
                 });
     }
 
-    public void disconnect() {
-        if (mIsConnected && mClient != null) {
-            mClient.disconnect();
-            mIsConnected = false;
+    private void ensureSubscribed() {
+        if (subscribed) {
+            return;
+        }
+
+        client.subscribeWith()
+                .topicFilter(MqttConfig.TOPIC_MESSAGE_WILDCARD)
+                .qos(MqttQos.AT_LEAST_ONCE)
+                .callback(this::dispatchMessage)
+                .send()
+                .whenComplete((subAck, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "订阅失败", error);
+                        subscribed = false;
+                    } else {
+                        Log.d(TAG, "订阅成功: " + MqttConfig.TOPIC_MESSAGE_WILDCARD);
+                        subscribed = true;
+                    }
+                });
+    }
+
+    private void dispatchMessage(Mqtt3Publish publish) {
+        if (messageListener == null) {
+            return;
+        }
+
+        String topic = publish.getTopic().toString();
+        String payload = new String(publish.getPayloadAsBytes(), StandardCharsets.UTF_8);
+        messageListener.onMessage(topic, payload);
+    }
+
+    private void notifyConnected() {
+        if (connectionListener != null) {
+            connectionListener.onConnected();
+        }
+    }
+
+    private void notifyConnectionFailed(Throwable error) {
+        if (connectionListener != null) {
+            connectionListener.onConnectionFailed(error);
         }
     }
 }

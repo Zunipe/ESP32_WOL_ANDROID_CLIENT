@@ -1,13 +1,53 @@
 <resources>
-    <string name="app_name">MQTT Client</string>
-    <string name="wifi_signal">WIFI信号: %d</string>
-    <string name="target_mac">MAC: %s</string>
-    <string name="btn_boot">开机</string>
+    <string name="app_name">ESP32 控制中心</string>
+
+    <string name="section_connection">连接状态</string>
+    <string name="section_device_status">设备状态</string>
+    <string name="section_light_control">灯光控制</string>
+    <string name="section_actions">快捷操作</string>
+
+    <string name="connection_connected">已连接</string>
+    <string name="connection_disconnected">未连接</string>
+    <string name="server_info">%1$s:%2$d</string>
+
+    <string name="label_wifi_signal">WiFi 信号</string>
+    <string name="wifi_signal_dbm">%1$d dBm</string>
+    <string name="wifi_excellent">信号极强</string>
+    <string name="wifi_good">信号良好</string>
+    <string name="wifi_fair">信号一般</string>
+    <string name="wifi_poor">信号较弱</string>
+    <string name="wifi_unknown">等待刷新</string>
+
+    <string name="label_target_mac">目标 MAC</string>
+    <string name="label_device_time">设备时间</string>
+    <string name="time_synced">已校时</string>
+    <string name="time_not_synced">未校时</string>
+
+    <string name="label_light_setting">灯光开关</string>
+    <string name="schedule_hint">开启后将在 23:00 自动关闭，8:00 自动开启</string>
+    <string name="light_actual_unknown">实际状态：未知</string>
+    <string name="light_actual_on">实际状态：已点亮</string>
+    <string name="light_actual_off">实际状态：已关闭</string>
+    <string name="light_actual_scheduled_off">实际状态：定时关闭中（23:00 - 8:00）</string>
+
+    <string name="btn_boot">远程开机</string>
     <string name="btn_refresh">刷新状态</string>
-    <string name="btn_mac">设置目标MAC地址</string>
+    <string name="btn_mac">设置目标 MAC</string>
     <string name="btn_ok">确认</string>
     <string name="btn_cancel">取消</string>
-    <string name="btn_light">开启灯光</string>
 
-    <string name="dialog_edit_mac_title">设置目标MAC地址</string>
+    <string name="dialog_edit_mac_title">设置目标 MAC 地址</string>
+    <string name="hint_mac_address">例如 00:E2:69:90:11:E7</string>
+    <string name="placeholder_dash">--</string>
+
+    <string name="msg_boot_sent">开机指令已发送</string>
+    <string name="msg_mac_saved">MAC 地址已保存</string>
+    <string name="msg_light_saved">灯光设置已生效</string>
+
+    <string name="error_mqtt_connect">MQTT 连接失败，请检查网络</string>
+    <string name="error_parse_message">消息解析失败</string>
+    <string name="error_invalid_mac">MAC 地址格式无效</string>
+    <string name="error_refresh_timeout">刷新超时，请重试</string>
+    <string name="error_boot_timeout">开机指令超时</string>
+    <string name="error_light_timeout">灯光设置超时</string>
 </resources>
