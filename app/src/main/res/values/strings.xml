@@ -7,6 +7,7 @@
     <string name="btn_mac">设置目标MAC地址</string>
     <string name="btn_ok">确认</string>
     <string name="btn_cancel">取消</string>
+    <string name="btn_light">开启灯光</string>
 
     <string name="dialog_edit_mac_title">设置目标MAC地址</string>
 </resources>

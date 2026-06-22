@@ -31,6 +31,7 @@ public class MainActivity extends AppCompatActivity {
     private String mac = "FF:FF:FF:FF:FF:FF";
     private final Object refreshTimeout = new Object();
     private final Object bootTimeout = new Object();
+    private final Object lightTimeout = new Object();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
                             mac = jsonObject.get("target_mac").getAsString();
                             binding.tvWifi.setText(getString(R.string.wifi_signal, jsonObject.get("wifi_signal").getAsInt()));
                             binding.tvMac.setText(getString(R.string.target_mac, mac));
+                            binding.btnLight.setChecked(jsonObject.get("light").getAsBoolean());
                             handler.removeCallbacksAndMessages(refreshTimeout);
                             binding.btnRefresh.setEnabled(true);
                             break;
@@ -77,6 +79,11 @@ public class MainActivity extends AppCompatActivity {
                             } else {
                                 Toast.makeText(this, "无效的MAC地址", Toast.LENGTH_SHORT).show();
                             }
+                            break;
+                        case "home/message/light":
+                            Toast.makeText(this, "灯光设置成功", Toast.LENGTH_SHORT).show();
+                            handler.removeCallbacksAndMessages(lightTimeout);
+                            binding.btnLight.setEnabled(true);
                             break;
                     }
                 });
@@ -114,6 +121,16 @@ public class MainActivity extends AppCompatActivity {
                     .setNegativeButton(R.string.btn_cancel, null)
                     .create();
             dialog.show();
+        });
+        binding.btnLight.setOnCheckedChangeListener((compoundButton, b) -> {
+            if (compoundButton.isPressed()) {
+                binding.btnLight.setEnabled(false);
+                handler.postDelayed(() -> {
+                    binding.btnLight.setEnabled(true);
+                    Toast.makeText(this, "设置灯光超时", Toast.LENGTH_SHORT).show();
+                }, lightTimeout, 5000);
+                mqttClientWrapper.publishMessage("home/action/light", b ? "on" : "off");
+            }
         });
     }
 
